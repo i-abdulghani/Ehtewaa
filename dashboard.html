@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التحليل المالي – جمعية احتواء</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:       #0B0F1A;
+  --surface:  #111827;
+  --card:     #161D2E;
+  --border:   #1E2A3D;
+  --accent:   #3B82F6;
+  --accent2:  #10B981;
+  --accent3:  #F59E0B;
+  --danger:   #EF4444;
+  --text:     #F1F5F9;
+  --muted:    #64748B;
+  --subtext:  #94A3B8;
+  --glow:     rgba(59,130,246,0.15);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Tajawal', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  direction: rtl;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(59,130,246,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%, rgba(16,185,129,0.06) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+header {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 2.5rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(17,24,39,0.8);
+  backdrop-filter: blur(12px);
+}
+.logo-block { display: flex; align-items: center; gap: 1rem; }
+.logo-icon {
+  width: 48px; height: 48px;
+  background: linear-gradient(135deg, var(--accent), #6366F1);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.4rem;
+  box-shadow: 0 0 20px rgba(59,130,246,0.4);
+}
+.logo-title { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+.logo-sub   { font-size: 0.75rem; color: var(--muted); margin-top: 2px; font-family: 'IBM Plex Mono'; }
+.header-meta {
+  display: flex; gap: 2rem; align-items: center;
+}
+.badge {
+  font-family: 'IBM Plex Mono'; font-size: 0.72rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  color: var(--subtext);
+  background: var(--surface);
+}
+.badge.live { border-color: var(--accent2); color: var(--accent2); }
+.badge.live::before { content: '● '; }
+
+main {
+  position: relative; z-index: 1;
+  padding: 2rem 2.5rem;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.section-title {
+  font-size: 0.72rem;
+  font-family: 'IBM Plex Mono';
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 0.6rem;
+}
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.kpi-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.4rem 1.6rem;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.kpi-card:hover { border-color: var(--accent); }
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  opacity: 0.08;
+  transform: translate(30%, -30%);
+}
+.kpi-card.blue::before   { background: var(--accent); }
+.kpi-card.green::before  { background: var(--accent2); }
+.kpi-card.amber::before  { background: var(--accent3); }
+.kpi-card.red::before    { background: var(--danger); }
+.kpi-label {
+  font-size: 0.78rem; color: var(--muted); margin-bottom: 0.5rem;
+  display: flex; align-items: center; gap: 0.4rem;
+}
+.kpi-value {
+  font-size: 1.9rem; font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.kpi-card.blue  .kpi-value { color: var(--accent); }
+.kpi-card.green .kpi-value { color: var(--accent2); }
+.kpi-card.amber .kpi-value { color: var(--accent3); }
+.kpi-card.red   .kpi-value { color: var(--danger); }
+.kpi-sub {
+  font-size: 0.75rem; color: var(--muted);
+  margin-top: 0.4rem;
+  font-family: 'IBM Plex Mono';
+}
+.kpi-change {
+  display: inline-flex; align-items: center; gap: 0.2rem;
+  font-size: 0.72rem; font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 20px; margin-top: 0.5rem;
+}
+.kpi-change.up   { background: rgba(16,185,129,0.15); color: var(--accent2); }
+.kpi-change.down { background: rgba(239,68,68,0.15);  color: var(--danger); }
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1.8fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.charts-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.chart-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.4rem 1.6rem;
+}
+.chart-title {
+  font-size: 0.92rem; font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+.chart-desc {
+  font-size: 0.72rem; color: var(--muted);
+  margin-bottom: 1.2rem;
+}
+.chart-wrap { position: relative; }
+
+.table-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.4rem 1.6rem;
+  margin-bottom: 1rem;
+}
+.data-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 0.82rem;
+}
+.data-table th {
+  text-align: right;
+  padding: 0.6rem 0.8rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-family: 'IBM Plex Mono';
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+}
+.data-table td {
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid rgba(30,42,61,0.6);
+  vertical-align: middle;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: rgba(59,130,246,0.04); }
+.tag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 20px;
+  font-size: 0.68rem; font-weight: 700;
+}
+.tag.in  { background: rgba(16,185,129,0.15); color: var(--accent2); }
+.tag.out { background: rgba(239,68,68,0.15);  color: var(--danger); }
+.tag.rec { background: rgba(59,130,246,0.15); color: var(--accent); }
+.amount-in  { color: var(--accent2); font-family: 'IBM Plex Mono'; font-weight: 600; }
+.amount-out { color: var(--danger);  font-family: 'IBM Plex Mono'; font-weight: 600; }
+
+.bar-list { display: flex; flex-direction: column; gap: 0.8rem; }
+.bar-item {}
+.bar-header { display: flex; justify-content: space-between; margin-bottom: 0.3rem; font-size: 0.8rem; }
+.bar-label { color: var(--subtext); }
+.bar-val   { font-family: 'IBM Plex Mono'; font-size: 0.75rem; }
+.bar-track {
+  height: 6px; background: var(--border);
+  border-radius: 10px; overflow: hidden;
+}
+.bar-fill {
+  height: 100%; border-radius: 10px;
+  transition: width 1s ease;
+}
+
+.compare-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 0.6rem; margin-top: 0.8rem;
+}
+.compare-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+}
+.compare-month { font-size: 0.7rem; color: var(--muted); margin-bottom: 0.2rem; }
+.compare-amt   { font-size: 1.1rem; font-weight: 700; font-family: 'IBM Plex Mono'; }
+
+.insights-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 0.8rem; margin-bottom: 2rem;
+}
+.insight {
+  border-radius: 12px;
+  padding: 1rem 1.2rem;
+  border-right: 3px solid transparent;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+.insight.warn  { background: rgba(245,158,11,0.08);  border-right-color: var(--accent3); }
+.insight.good  { background: rgba(16,185,129,0.08);  border-right-color: var(--accent2); }
+.insight.info  { background: rgba(59,130,246,0.08);  border-right-color: var(--accent); }
+.insight-icon  { font-size: 1.2rem; margin-bottom: 0.4rem; }
+.insight-title { font-weight: 700; margin-bottom: 0.3rem; font-size: 0.85rem; }
+.insight-body  { color: var(--subtext); }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.kpi-card  { animation: fadeUp 0.5s ease both; }
+.kpi-card:nth-child(1) { animation-delay: 0.05s; }
+.kpi-card:nth-child(2) { animation-delay: 0.10s; }
+.kpi-card:nth-child(3) { animation-delay: 0.15s; }
+.kpi-card:nth-child(4) { animation-delay: 0.20s; }
+.chart-card, .table-card, .insight { animation: fadeUp 0.5s ease both; animation-delay: 0.25s; }
+
+@media (max-width: 1100px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .charts-grid { grid-template-columns: 1fr; }
+  .charts-grid-3 { grid-template-columns: 1fr; }
+  .insights-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <div class="logo-icon">🏛</div>
+    <div>
+      <div class="logo-title">جمعية احتواء</div>
+      <div class="logo-sub">لوحة التحليل المالي • الراجحي 993000010006080400660</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <span class="badge">فبراير – مارس 2026</span>
+    <span class="badge">فرع الواحة – جدة</span>
+    <span class="badge live">بيانات محدّثة</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- KPIs -->
+  <div class="section-title">المؤشرات الرئيسية</div>
+  <div class="kpi-grid">
+
+    <div class="kpi-card blue">
+      <div class="kpi-label">💰 إجمالي الإيداعات</div>
+      <div class="kpi-value">736,696</div>
+      <div class="kpi-sub">ريال سعودي | شهرين</div>
+      <div class="kpi-change up">↑ فبراير 126K | مارس 610K</div>
+    </div>
+
+    <div class="kpi-card red">
+      <div class="kpi-label">📤 إجمالي المسحوبات</div>
+      <div class="kpi-value">650,545</div>
+      <div class="kpi-sub">ريال سعودي | شهرين</div>
+      <div class="kpi-change down">↑ فبراير 251K | مارس 399K</div>
+    </div>
+
+    <div class="kpi-card green">
+      <div class="kpi-label">📈 صافي الرصيد (نهاية مارس)</div>
+      <div class="kpi-value">1,881,187</div>
+      <div class="kpi-sub">ريال سعودي</div>
+      <div class="kpi-change up">↑ +211,197 عن فبراير</div>
+    </div>
+
+    <div class="kpi-card amber">
+      <div class="kpi-label">🔄 عمليات الإيداع</div>
+      <div class="kpi-value">1,435</div>
+      <div class="kpi-sub">حركة إيداع | الشهرين</div>
+      <div class="kpi-change up">↑ فبراير 302 | مارس 1,133</div>
+    </div>
+
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="section-title">تحليل التدفق المالي</div>
+  <div class="charts-grid">
+
+    <div class="chart-card">
+      <div class="chart-title">الإيداعات مقابل المسحوبات – يومياً</div>
+      <div class="chart-desc">التدفق المالي الصافي خلال الشهرين (تجميع أسبوعي)</div>
+      <div class="chart-wrap">
+        <canvas id="flowChart" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">توزيع أنواع العمليات</div>
+      <div class="chart-desc">حسب تصنيف الحركة المالية</div>
+      <div class="chart-wrap">
+        <canvas id="donutChart" height="220"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CHARTS ROW 2 -->
+  <div class="charts-grid-3">
+
+    <div class="chart-card">
+      <div class="chart-title">حوالات مؤيسر الواردة</div>
+      <div class="chart-desc">29 حوالة بإجمالي 488,908 ر.س</div>
+      <div class="chart-wrap">
+        <canvas id="moyasarChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">الأوامر المستديمة</div>
+      <div class="chart-desc">13 مستفيداً ثابتاً | إجمالي 1,097 ر.س/شهر</div>
+      <div class="bar-list" style="margin-top:0.8rem">
+        <div class="bar-item">
+          <div class="bar-header"><span class="bar-label">GEBRAN RAEI NASER</span><span class="bar-val">100 ر.س</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent)"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-header"><span class="bar-label">MOHAMMED SUHAIM / AMNAH OTUDI</span><span class="bar-val">87 ر.س</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:87%;background:#6366F1"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-header"><span class="bar-label">GHURMALLAH / MESHAL ALBALAWI</span><span class="bar-val">58 ر.س</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:58%;background:var(--accent2)"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-header"><span class="bar-label">YAHANI / RAHAF / HUSSAIN</span><span class="bar-val">30 ر.س</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:30%;background:var(--accent3)"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-header"><span class="bar-label">ABDULRAHMAN / MAHAL / RAHMAH</span><span class="bar-val">29 ر.س</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:29%;background:#EC4899"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-header"><span class="bar-label">FAHAD / MOHAMMED DAKMAN</span><span class="bar-val">10 ر.س</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:10%;background:var(--muted)"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">منحنى الرصيد الشهري</div>
+      <div class="chart-desc">حركة الرصيد عبر الفترة</div>
+      <div class="chart-wrap">
+        <canvas id="balanceChart" height="200"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- KEY TRANSACTIONS TABLE -->
+  <div class="section-title">أبرز العمليات الكبيرة</div>
+  <div class="table-card">
+    <div class="chart-title">العمليات ذات القيمة العالية والمتكررة</div>
+    <div class="chart-desc" style="margin-bottom:1rem">تم تصفية العمليات بقيمة ≥ 1,000 ريال أو المتكررة منهجياً</div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>التاريخ</th>
+          <th>نوع العملية</th>
+          <th>الجهة</th>
+          <th>المبلغ (ร.س)</th>
+          <th>الحركة</th>
+          <th>ملاحظة</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>09/03/2026</td><td>تحويل</td><td>مؤسسة (د2)</td><td class="amount-out">100,000.00</td><td><span class="tag out">خارج</span></td><td>تحويل ضخم لمؤسسة</td></tr>
+        <tr><td>14/03/2026</td><td>تحويل</td><td>مؤسسة (د3)</td><td class="amount-out">200,000.00</td><td><span class="tag out">خارج</span></td><td>أكبر حركة في الفترة</td></tr>
+        <tr><td>17/03/2026</td><td>حوالة واردة MOYASAR</td><td>شركة مؤيسر المالية</td><td class="amount-in">166,031.83</td><td><span class="tag in">وارد</span></td><td>أكبر حوالة واردة</td></tr>
+        <tr><td>23/02/2026</td><td>حوالات سريع</td><td>GBOUEO02</td><td class="amount-out">36,000.00</td><td><span class="tag out">خارج</span></td><td>متكررة 5 مرات في فبراير</td></tr>
+        <tr><td>26/02/2026</td><td>حوالات سريع</td><td>GBOUEO02</td><td class="amount-out">44,275.00</td><td><span class="tag out">خارج</span></td><td>أعلى قيمة سريع في فبراير</td></tr>
+        <tr><td>23/02/2026</td><td>حوالة فورية صادرة</td><td>الانماء – رواتب موظفين</td><td class="amount-out">20,000.00</td><td><span class="tag out">خارج</span></td><td>رواتب شهر فبراير</td></tr>
+        <tr><td>27/03/2026</td><td>حوالة فورية صادرة</td><td>الانماء – رواتب موظفين</td><td class="amount-out">12,123.80</td><td><span class="tag out">خارج</span></td><td>رواتب شهر مارس</td></tr>
+        <tr><td>15/03/2026</td><td>حوالة واردة MOYASAR</td><td>شركة مؤيسر المالية</td><td class="amount-in">73,021.99</td><td><span class="tag in">وارد</span></td><td>–</td></tr>
+        <tr><td>29/03/2026</td><td>حوالة واردة MOYASAR</td><td>شركة مؤيسر المالية</td><td class="amount-in">51,777.29</td><td><span class="tag in">وارد</span></td><td>–</td></tr>
+        <tr><td>23/03/2026</td><td>حوالة واردة MOYASAR</td><td>شركة مؤيسر المالية</td><td class="amount-in">69,505.10</td><td><span class="tag in">وارد</span></td><td>–</td></tr>
+        <tr><td>19/02/2026</td><td>تحويل خدمات</td><td>تجديد شركة</td><td class="amount-out">966.00</td><td><span class="tag out">خارج</span></td><td>تجديد خدمة</td></tr>
+        <tr><td>19/02/2026</td><td>حوالة فورية صادرة</td><td>شركة الاعمال الأولى للشحن</td><td class="amount-out">1,495.00</td><td><span class="tag out">خارج</span></td><td>نقل مساعدات غذائية</td></tr>
+        <tr><td>23/02/2026 / 25/02/2026 / 26/02/2026</td><td>استلام دفع سريع</td><td>مؤسسة زفير العقارية</td><td class="amount-in">108,021.85</td><td><span class="tag in">وارد</span></td><td>3 دفعات إيجار في فبراير</td></tr>
+        <tr><td>01/03/2026</td><td>تحويل</td><td>إبراهيم (راتب+عهدة)</td><td class="amount-out">19,512.00</td><td><span class="tag out">خارج</span></td><td>15,000 + 4,512 في يوم واحد</td></tr>
+        <tr><td>فبراير/مارس</td><td>فواتير نظام سداد</td><td>E001,E002,E005,E060</td><td class="amount-out">6,836.67</td><td><span class="tag rec">متكرر</span></td><td>فواتير خدمات دورية ثابتة</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="section-title">التحليل والملاحظات</div>
+  <div class="insights-grid">
+    <div class="insight good">
+      <div class="insight-icon">📈</div>
+      <div class="insight-title">نمو قوي في الإيداعات</div>
+      <div class="insight-body">قفزت إيداعات مارس إلى <strong>610,498 ر.س</strong> مقارنةً بـ 126,198 ر.س في فبراير، بزيادة <strong>384%</strong>. المحرك الرئيسي: حوالات مؤيسر المالية (481K) واستمرار التبرعات الصغيرة اليومية.</div>
+    </div>
+    <div class="insight warn">
+      <div class="insight-icon">⚠️</div>
+      <div class="insight-title">تركّز في مصادر الإيداع</div>
+      <div class="insight-body">تمثّل حوالات <strong>مؤيسر المالية</strong> حوالي 79% من إيداعات مارس. هذا يعني اعتماداً عالياً على جهة واحدة، مما يستدعي تنويع مصادر التمويل لتجنّب مخاطر التقطّع.</div>
+    </div>
+    <div class="insight info">
+      <div class="insight-icon">🔄</div>
+      <div class="insight-title">أنشطة التحويل لإبراهيم</div>
+      <div class="insight-body">تشمل تحويلات إبراهيم عناوين متعددة: عهدة، راتب، دفعات متكررة. في مارس وحده بلغت <strong>41,024 ر.س</strong> موزّعة على 5 عمليات، ويُنصح بتوحيد وتوثيق طبيعة كل حركة.</div>
+    </div>
+    <div class="insight warn">
+      <div class="insight-icon">🏦</div>
+      <div class="insight-title">تحويلات المؤسسات الكبيرة</div>
+      <div class="insight-body">صدرت تحويلان ضخمان في مارس: <strong>100,000 ر.س</strong> (9 مارس) و<strong>200,000 ر.س</strong> (14 مارس) لمؤسستين خارجيتين. تمثّل هذه التحويلات 75% من مجموع المسحوبات في مارس.</div>
+    </div>
+    <div class="insight good">
+      <div class="insight-icon">✅</div>
+      <div class="insight-title">انتظام الأوامر المستديمة</div>
+      <div class="insight-body">10 من أصل 13 مستفيداً بالأوامر المستديمة يظهرون بانتظام في الشهرين، بإجمالي <strong>~1,097 ر.س/شهر</strong>. هذا يعكس استدامة التزامات الجمعية تجاه المستفيدين الثابتين.</div>
+    </div>
+    <div class="insight info">
+      <div class="insight-icon">💡</div>
+      <div class="insight-title">تراجع عمليات الإيداع في فبراير</div>
+      <div class="insight-body">لم تُستلم في فبراير سوى <strong>302 حركة إيداع</strong> مقابل 1,133 في مارس. لا تُعزى هذه الفجوة لتراجع نشاط بل لاستلام دفعات موحّدة كبيرة (زفير + موحّدة) بدلاً من تبرعات فردية كثيرة.</div>
+    </div>
+  </div>
+
+  <!-- COMPARISON -->
+  <div class="section-title">المقارنة الشهرية</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:2rem">
+    <div class="chart-card">
+      <div class="chart-title">مقارنة الإيداعات والمسحوبات</div>
+      <div class="compare-grid">
+        <div class="compare-item">
+          <div class="compare-month">فبراير – إيداعات</div>
+          <div class="compare-amt" style="color:var(--accent2)">126,198 ر.س</div>
+        </div>
+        <div class="compare-item">
+          <div class="compare-month">مارس – إيداعات</div>
+          <div class="compare-amt" style="color:var(--accent2)">610,498 ر.س</div>
+        </div>
+        <div class="compare-item">
+          <div class="compare-month">فبراير – مسحوبات</div>
+          <div class="compare-amt" style="color:var(--danger)">251,244 ر.س</div>
+        </div>
+        <div class="compare-item">
+          <div class="compare-month">مارس – مسحوبات</div>
+          <div class="compare-amt" style="color:var(--danger)">399,302 ر.س</div>
+        </div>
+        <div class="compare-item">
+          <div class="compare-month">صافي فبراير</div>
+          <div class="compare-amt" style="color:var(--danger)">‏(125,046) ر.س</div>
+        </div>
+        <div class="compare-item">
+          <div class="compare-month">صافي مارس</div>
+          <div class="compare-amt" style="color:var(--accent2)">+211,197 ر.س</div>
+        </div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">مصادر الإيداع – مارس 2026</div>
+      <div class="chart-desc">توزيع مصادر الإيداع حسب الجهة</div>
+      <canvas id="sourceChart" height="160"></canvas>
+    </div>
+  </div>
+
+</main>
+
+<script>
+Chart.defaults.font.family = "'Tajawal', sans-serif";
+Chart.defaults.color = '#64748B';
+
+const palette = {
+  blue:   'rgba(59,130,246,',
+  green:  'rgba(16,185,129,',
+  amber:  'rgba(245,158,11,',
+  red:    'rgba(239,68,68,',
+  purple: 'rgba(99,102,241,',
+  pink:   'rgba(236,72,153,',
+};
+
+new Chart(document.getElementById('flowChart'), {
+  type: 'bar',
+  data: {
+    labels: [
+      'فبراير أ.1','فبراير أ.2','فبراير أ.3','فبراير أ.4',
+      'مارس أ.1','مارس أ.2','مارس أ.3','مارس أ.4','مارس أ.5'
+    ],
+    datasets: [
+      {
+        label: 'إيداعات',
+        data: [5600, 7200, 49200, 64200, 12000, 57000, 298000, 145000, 98498],
+        backgroundColor: palette.green + '0.7)',
+        borderRadius: 6,
+      },
+      {
+        label: 'مسحوبات',
+        data: [30200, 7400, 45000, 168644, 55600, 220800, 70000, 30000, 22902],
+        backgroundColor: palette.red + '0.6)',
+        borderRadius: 6,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { color: '#94A3B8', boxWidth: 12, padding: 16 } },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString('ar-SA')} ر.س`
+        }
+      }
+    },
+    scales: {
+      x: { grid: { color: 'rgba(30,42,61,0.6)' }, ticks: { color: '#64748B' } },
+      y: {
+        grid: { color: 'rgba(30,42,61,0.6)' },
+        ticks: { color: '#64748B', callback: v => (v/1000).toFixed(0)+'K' }
+      }
+    }
+  }
+});
+
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['تحويل عادي','تحويل داخلي','حوالة واردة','حوالة صادرة','أمر مستديم','فواتير سداد','حوالة سريع'],
+    datasets: [{
+      data: [340, 280, 42, 14, 30, 8, 6],
+      backgroundColor: [
+        palette.blue+'0.8)' , palette.purple+'0.8)',
+        palette.green+'0.8)', palette.red+'0.8)',
+        palette.amber+'0.8)', '#06B6D4',  palette.pink+'0.8)'
+      ],
+      borderWidth: 2,
+      borderColor: '#161D2E',
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true, cutout: '68%',
+    plugins: {
+      legend: { position: 'bottom', labels: { color: '#94A3B8', boxWidth: 10, padding: 10, font: { size: 11 } } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed} عملية` } }
+    }
+  }
+});
+
+new Chart(document.getElementById('moyasarChart'), {
+  type: 'bar',
+  data: {
+    labels: [
+      '15/02','16/02','17/02','19/02','23/02','24/02','25/02','26/02',
+      '01/03','02/03','03/03','04/03','05/03','08/03','09/03','10/03','11/03','12/03','15/03','16/03','17/03','18/03','23/03','24/03','25/03','26/03','29/03','30/03','31/03'
+    ],
+    datasets: [{
+      label: 'حوالة MOYASAR (ر.س)',
+      data: [787.60,117.25,556.12,952.90,2744.87,648.33,371.03,1137.39,
+             2317.44,860.59,225.64,361.90,581.20,10081.58,4588.30,17802.80,9439.78,13767,73021.99,5241.01,166031.83,44008.37,69505.10,6793.29,12412.51,11292.35,51777.29,17739.53,12578.89],
+      backgroundColor: palette.purple + '0.7)',
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString('ar-SA')} ر.س` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#64748B', font: { size: 9 }, maxRotation: 45 } },
+      y: { grid: { color: 'rgba(30,42,61,0.6)' }, ticks: { color: '#64748B', callback: v => v>999?Math.round(v/1000)+'K':v } }
+    }
+  }
+});
+
+new Chart(document.getElementById('balanceChart'), {
+  type: 'line',
+  data: {
+    labels: [
+      '01/02','05/02','09/02','15/02','19/02','23/02','26/02','28/02',
+      '01/03','07/03','09/03','14/03','15/03','17/03','18/03','23/03','27/03','31/03'
+    ],
+    datasets: [{
+      label: 'الرصيد (ر.س)',
+      data: [
+        1795035, 1771130, 1771786, 1770257, 1728832, 1748105, 1698632, 1669989,
+        1621781, 1614171, 1529513, 1385000, 1459367, 1627509, 1675484, 1774885, 1812825, 1881187
+      ],
+      borderColor: palette.accent + '1)',
+      backgroundColor: palette.accent + '0.08)',
+      fill: true,
+      tension: 0.4,
+      pointRadius: 3,
+      pointBackgroundColor: palette.accent + '1)',
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toLocaleString('ar-SA')} ر.س` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#64748B', font: { size: 9 }, maxRotation: 40 } },
+      y: { grid: { color: 'rgba(30,42,61,0.6)' }, ticks: { color: '#64748B', callback: v => (v/1000000).toFixed(1)+'M' } }
+    }
+  }
+});
+
+new Chart(document.getElementById('sourceChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['مؤيسر المالية','تبرعات فردية','حوالات فورية','أوامر مستديمة','أخرى'],
+    datasets: [{
+      data: [481751, 90000, 25000, 558, 13189],
+      backgroundColor: [
+        palette.purple+'0.85)', palette.green+'0.8)',
+        palette.blue+'0.8)',   palette.amber+'0.8)', palette.pink+'0.7)'
+      ],
+      borderWidth: 2, borderColor: '#161D2E', hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true, cutout: '60%',
+    plugins: {
+      legend: { position: 'right', labels: { color: '#94A3B8', boxWidth: 10, padding: 8, font: { size: 10 } } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString('ar-SA')} ر.س` } }
+    }
+  }
+});
+</script>
+</body>
+</html>
